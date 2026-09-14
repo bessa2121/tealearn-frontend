@@ -1,8 +1,8 @@
 import {
   LayoutDashboard,
   BookOpen,
-  Sparkles,
-  User,
+  // Sparkles,
+  // User,
   LogOut,
 } from "lucide-react";
 
@@ -20,16 +20,16 @@ const menuItems = [
     label: "Materiais",
     path: "/materials",
   },
-  {
-    icon: Sparkles,
-    label: "IA Adaptativa",
-    path: "/adaptations",
-  },
-  {
-    icon: User,
-    label: "Perfil",
-    path: "/profile",
-  },
+  // {
+  //   icon: Sparkles,
+  //   label: "IA Adaptativa",
+  //   path: "/adaptations",
+  // },
+  // {
+  //   icon: User,
+  //   label: "Perfil",
+  //   path: "/profile",
+  // },
 ];
 
 // Cores inspiradas no espectro autista (as mesmas do "Learn" original)
