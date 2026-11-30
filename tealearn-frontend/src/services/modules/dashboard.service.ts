@@ -1,5 +1,4 @@
-import { api }
-from "@/services/api/axios";
+import { api } from "@/services/api/axios";
 
 export interface DashboardUser {
   name: string;
@@ -32,16 +31,10 @@ interface DashboardFilters {
   date?: string;
 }
 
-export async function getDashboardStats(
-  filters?: DashboardFilters
-) {
-  const response =
-    await api.get<DashboardResponse>(
-      "/dashboard/stats",
-      {
-        params: filters,
-      }
-    );
+export async function getDashboardStats(filters?: DashboardFilters) {
+  const response = await api.get<DashboardResponse>("/dashboard/stats", {
+    params: filters,
+  });
 
   return response.data;
 }

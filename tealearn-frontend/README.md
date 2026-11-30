@@ -1,73 +1,56 @@
-# React + TypeScript + Vite
+# TeaLearn — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface web da plataforma **TeaLearn**, voltada à adaptação de materiais didáticos para estudantes com TEA (Transtorno do Espectro Autista). Projeto de TCC.
 
-Currently, two official plugins are available:
+## Tecnologias
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19 + TypeScript + Vite
+- Tailwind CSS v4 + componentes shadcn/ui (Radix)
+- React Router, React Hook Form + Zod, Axios, Sonner (notificações), next-themes (tema claro/escuro)
 
-## React Compiler
+## Como executar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # servidor de desenvolvimento
+npm run build    # verificação de tipos + build de produção
+npm run lint     # análise estática (ESLint)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Variáveis de ambiente
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Variável       | Descrição                                      |
+| -------------- | ---------------------------------------------- |
+| `VITE_API_URL` | URL base da API (backend), **com** `https://`. |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Defina em `.env` (desenvolvimento) e `.env.production` (produção).
+
+## Estrutura de `src/`
+
 ```
+components/
+  common/     componentes reutilizáveis (Brand, StatCard, NativeSelect, loaders)
+  layout/     Sidebar, MobileNav e Header
+  materials/  modais de criação de material e upload de PDF
+  theme/      alternador de tema
+  ui/         componentes base do shadcn/ui (gerados)
+contexts/     AuthContext e LoadingContext
+layouts/      ProtectedLayout (estrutura das páginas autenticadas)
+pages/        auth, dashboard, materials, adaptations, profile, not-found
+routes/       AppRoutes e ProtectedRoute
+services/     cliente axios e módulos de acesso à API
+types/        tipos TypeScript das respostas da API
+utils/        storage do token e constantes do loader
+index.css     tokens de design (cores, raio) para os temas claro e escuro
+```
+
+## Rotas
+
+| Rota             | Página                         | Acesso   |
+| ---------------- | ------------------------------ | -------- |
+| `/login`         | Login                          | Pública  |
+| `/`              | Dashboard                      | Privada  |
+| `/materials`     | Lista de materiais             | Privada  |
+| `/materials/:id` | Detalhes, adaptação e PDF      | Privada  |
+| `/adaptations`   | IA Adaptativa (protótipo)      | Privada  |
+| `/profile`       | Perfil (protótipo)             | Privada  |

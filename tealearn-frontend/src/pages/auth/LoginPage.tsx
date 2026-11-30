@@ -1,144 +1,104 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-
-import { loginService } from "@/services/modules/auth.service";
-import { useAuth } from "@/hooks/useAuth";
-
 import { toast } from "sonner";
 
+import { Brand } from "@/components/common/Brand";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/hooks/useAuth";
+import { loginService } from "@/services/modules/auth.service";
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .email("Digite um e-mail válido"),
-
-  password: z
-    .string()
-    .min(6, "Senha inválida"),
+  email: z.string().email("Digite um e-mail válido"),
+  password: z.string().min(6, "Senha inválida"),
 });
 
-type LoginFormData =
-  z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
-
   const { login } = useAuth();
 
-  const [loading, setLoading] =
-    useState(false);
+  const [loading, setLoading] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>({
-    resolver:
-      zodResolver(loginSchema),
+    resolver: zodResolver(loginSchema),
   });
 
-  async function onSubmit(
-    data: LoginFormData
-  ) {
+  async function onSubmit(data: LoginFormData) {
     try {
       setLoading(true);
 
-      const response =
-        await loginService(data);
+      const response = await loginService(data);
 
       login(response.token);
 
-      toast.success(
-        "Login realizado com sucesso!"
-      );
+      toast.success("Login realizado com sucesso!");
 
       navigate("/");
-
     } catch {
-      toast.error(
-        "E-mail ou senha inválidos"
-      );
+      toast.error("E-mail ou senha inválidos");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      className="
-        flex min-h-screen
-        items-center justify-center
-        bg-slate-50 px-4
-      "
-    >
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <Card className="w-full max-w-md rounded-3xl shadow-sm">
-        <CardContent className="p-8">
-          <div className="mb-8 text-center">
-            <h1 className="text-4xl font-bold text-slate-800">
-              Tea
-              <span className="text-blue-400">
-                Learn
-              </span>
-            </h1>
+        <CardContent className="p-6 sm:p-8">
+          <div className="mb-8 flex flex-col items-center text-center">
+            <Brand size="lg" />
 
-            <p className="mt-2 text-slate-500">
-              Plataforma Adaptativa
-            </p>
+            <p className="mt-3 text-muted-foreground">Plataforma Adaptativa</p>
           </div>
 
-          <form
-            onSubmit={handleSubmit(
-              onSubmit
-            )}
-            className="space-y-5"
-          >
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div className="space-y-2">
-              <Label>E-mail</Label>
+              <Label htmlFor="email">E-mail</Label>
 
               <Input
+                id="email"
                 type="email"
+                autoComplete="email"
                 placeholder="Digite seu e-mail"
+                aria-invalid={!!errors.email}
+                className="h-12 rounded-2xl"
                 {...register("email")}
               />
 
               {errors.email && (
-                <span className="text-sm text-red-500">
-                  {
-                    errors.email
-                      .message
-                  }
+                <span role="alert" className="text-sm text-destructive">
+                  {errors.email.message}
                 </span>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>Senha</Label>
+              <Label htmlFor="password">Senha</Label>
 
               <Input
+                id="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Digite sua senha"
-                {...register(
-                  "password"
-                )}
+                aria-invalid={!!errors.password}
+                className="h-12 rounded-2xl"
+                {...register("password")}
               />
 
               {errors.password && (
-                <span className="text-sm text-red-500">
-                  {
-                    errors.password
-                      .message
-                  }
+                <span role="alert" className="text-sm text-destructive">
+                  {errors.password.message}
                 </span>
               )}
             </div>
@@ -148,9 +108,7 @@ export function LoginPage() {
               className="h-12 w-full rounded-2xl"
               disabled={loading}
             >
-              {loading
-                ? "Entrando..."
-                : "Entrar"}
+              {loading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
         </CardContent>

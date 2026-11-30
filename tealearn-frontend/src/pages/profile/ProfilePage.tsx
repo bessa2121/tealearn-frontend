@@ -27,11 +27,11 @@ export function ProfilePage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-slate-800">
+        <h1 className="text-3xl font-bold text-foreground">
           Perfil
         </h1>
 
-        <p className="text-slate-500">
+        <p className="text-muted-foreground">
           Informações do professor.
         </p>
       </div>
@@ -47,13 +47,13 @@ export function ProfilePage() {
           {/* Top */}
           <div className="flex items-center gap-5">
             <Avatar className="h-20 w-20">
-              <AvatarFallback className="bg-blue-100 text-xl font-bold text-blue-700">
+              <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
                 PR
               </AvatarFallback>
             </Avatar>
 
             <div>
-              <h2 className="text-2xl font-semibold text-slate-800">
+              <h2 className="text-2xl font-semibold text-foreground">
                 Professor Responsável
               </h2>
 
@@ -71,12 +71,12 @@ export function ProfilePage() {
 
           {/* Infos */}
           <div className="grid gap-4 md:grid-cols-2">
-            <Card className="rounded-2xl border-slate-200 shadow-none">
+            <Card className="rounded-2xl border-border shadow-none">
               <CardContent className="flex items-center gap-4 p-5">
-                <User className="text-blue-500" />
+                <User className="text-primary" />
 
                 <div>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Nome
                   </p>
 
@@ -87,12 +87,12 @@ export function ProfilePage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-slate-200 shadow-none">
+            <Card className="rounded-2xl border-border shadow-none">
               <CardContent className="flex items-center gap-4 p-5">
-                <Mail className="text-blue-500" />
+                <Mail className="text-primary" />
 
                 <div>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     E-mail
                   </p>
 
@@ -103,12 +103,12 @@ export function ProfilePage() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border-slate-200 shadow-none">
+            <Card className="rounded-2xl border-border shadow-none">
               <CardContent className="flex items-center gap-4 p-5">
-                <School className="text-blue-500" />
+                <School className="text-primary" />
 
                 <div>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-muted-foreground">
                     Instituição
                   </p>
 

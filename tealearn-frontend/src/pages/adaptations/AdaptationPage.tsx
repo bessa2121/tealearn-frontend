@@ -27,11 +27,11 @@ export function AdaptationPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-slate-800">
+        <h1 className="text-3xl font-bold text-foreground">
           IA Adaptativa
         </h1>
 
-        <p className="text-slate-500">
+        <p className="text-muted-foreground">
           Gere materiais adaptados para
           alunos com TEA.
         </p>
@@ -135,15 +135,15 @@ mais curtos e objetivos.
           </CardHeader>
 
           <CardContent className="flex h-full flex-col justify-center text-center">
-            <div className="mx-auto rounded-full bg-blue-100 p-6 text-blue-600">
+            <div className="mx-auto rounded-full bg-primary/10 p-6 text-primary">
               <Sparkles size={42} />
             </div>
 
-            <h3 className="mt-5 text-xl font-semibold text-slate-800">
+            <h3 className="mt-5 text-xl font-semibold text-foreground">
               Nenhuma adaptação gerada
             </h3>
 
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-muted-foreground">
               Configure os parâmetros
               e clique em gerar para
               visualizar o resultado.

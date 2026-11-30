@@ -1,650 +1,284 @@
-import {
-  BookOpen,
-  FileText,
-  Sparkles,
-  Search,
-  Loader2,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { BookOpen, FileText, Loader2, Search, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 
-import {
-  useNavigate,
-} from "react-router-dom";
-
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  CreateMaterialModal,
-} from "@/components/materials/CreateMaterialModal";
-
-import {
-  UploadPdfModal,
-} from "@/components/materials/UploadPdfModal";
-
-import {
-  getMaterials,
-} from "@/services/modules/material.service";
-
+import { NativeSelect } from "@/components/common/NativeSelect";
+import { StatCard } from "@/components/common/StatCard";
+import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
+import { UploadPdfModal } from "@/components/materials/UploadPdfModal";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getDashboardStats,
+  type DashboardStats,
 } from "@/services/modules/dashboard.service";
+import { getMaterials } from "@/services/modules/material.service";
+import type { Material } from "@/types/material";
 
-import type {
-  DashboardResponse,
-} from "@/services/modules/dashboard.service";
-
-import type {
-  Material,
-} from "@/types/material";
-
-import {
-  Card,
-} from "@/components/ui/card";
-
-import {
-  Button,
-} from "@/components/ui/button";
-
-import {
-  Input,
-} from "@/components/ui/input";
-
-import {
-  Skeleton,
-} from "@/components/ui/skeleton";
-
-export function MaterialPage() {
-
-  const navigate =
-    useNavigate();
-
-  const [materials,
-    setMaterials] =
-    useState<Material[]>([]);
-
-    const [openingMaterial,
-setOpeningMaterial] =
-useState<number | null>(
-  null
-);
-
-  const [loading,
-    setLoading] =
-    useState(true);
-
-const [dashboard, setDashboard] =
-useState<DashboardResponse | null>(null);
-
-  const [search,
-    setSearch] =
-    useState("");
-  
-    const [debouncedSearch,
-  setDebouncedSearch] =
-  useState("");
-
-  const [typeFilter,
-    setTypeFilter] =
-    useState("");
-
-  const [statusFilter,
-    setStatusFilter] =
-    useState("");
-
-  const [dateFilter,
-    setDateFilter] =
-    useState("");
-
-  async function loadMaterials() {
-
-    try {
-
-      setLoading(true);
-
-      const response =
-await getMaterials({
-  search:
-    debouncedSearch || undefined,
-
-  type:
-    typeFilter || undefined,
-
-  status:
-    statusFilter || undefined,
-
-  date:
-    dateFilter || undefined,
-});
-
-      setMaterials(
-        response.content
-      );
-
-    } catch (error) {
-
-      console.error(
-        "Erro ao carregar materiais:",
-        error
-      );
-
-    } finally {
-
-      setLoading(false);
-    }
-  }
-
-  async function loadStats() {
-
-  try {
-
-   const response =
-await getDashboardStats({
-  search:
-    debouncedSearch || undefined,
-
-  type:
-    typeFilter || undefined,
-
-  status:
-    statusFilter || undefined,
-
-  date:
-    dateFilter || undefined,
-});
-
-    setDashboard(response);
-
-  } catch (error) {
-
-    console.error(error);
-  }
+interface Filters {
+  search: string;
+  type: string;
+  status: string;
+  date: string;
 }
 
-  function refreshPageData() {
-    loadMaterials();
-    loadStats();
+const EMPTY_FILTERS: Filters = {
+  search: "",
+  type: "",
+  status: "",
+  date: "",
+};
+
+const SEARCH_DEBOUNCE_MS = 400;
+
+export function MaterialPage() {
+  const navigate = useNavigate();
+
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [openingMaterial, setOpeningMaterial] = useState<number | null>(null);
+
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Identifica a última busca feita, para ignorar respostas antigas.
+  const lastRequestId = useRef(0);
+
+  function updateFilter(key: keyof Filters, value: string) {
+    setFilters((current) => ({ ...current, [key]: value }));
   }
+
+  function clearFilters() {
+    setFilters(EMPTY_FILTERS);
+    setDebouncedSearch("");
+  }
+
+  // Espera o usuário parar de digitar antes de buscar.
+  useEffect(() => {
+    const timeout = setTimeout(
+      () => setDebouncedSearch(filters.search),
+      SEARCH_DEBOUNCE_MS
+    );
+
+    return () => clearTimeout(timeout);
+  }, [filters.search]);
+
+  const loadData = useCallback(async () => {
+    const requestId = ++lastRequestId.current;
+
+    const params = {
+      search: debouncedSearch || undefined,
+      type: filters.type || undefined,
+      status: filters.status || undefined,
+      date: filters.date || undefined,
+    };
+
+    setLoading(true);
+
+    const [materialsResult, statsResult] = await Promise.allSettled([
+      getMaterials(params),
+      getDashboardStats(params),
+    ]);
+
+    // Uma busca mais nova já foi disparada: descarta este resultado.
+    if (requestId !== lastRequestId.current) return;
+
+    if (materialsResult.status === "fulfilled") {
+      setMaterials(materialsResult.value.content);
+    } else {
+      console.error("Erro ao carregar materiais:", materialsResult.reason);
+      toast.error("Erro ao carregar materiais");
+    }
+
+    if (statsResult.status === "fulfilled") {
+      setStats(statsResult.value.stats);
+    } else {
+      console.error("Erro ao carregar estatísticas:", statsResult.reason);
+    }
+
+    setLoading(false);
+  }, [debouncedSearch, filters.type, filters.status, filters.date]);
 
   useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  loadMaterials();
-  loadStats();
-
-}, [
-  debouncedSearch,
-  typeFilter,
-  statusFilter,
-  dateFilter
-]);
-
-useEffect(() => {
-
-  const timeout =
-    setTimeout(() => {
-
-      setDebouncedSearch(
-        search
-      );
-
-    }, 400);
-
-  return () =>
-    clearTimeout(timeout);
-
-}, [search]);
+  function openMaterial(materialId: number) {
+    setOpeningMaterial(materialId);
+    navigate(`/materials/${materialId}`);
+  }
 
   return (
-<div
-  className="
-    min-h-screen
-    p-8
-  "
->
-{/* Header */}
-<div className="mb-8 flex items-center justify-between">
+    <div className="space-y-8">
+      {/* Cabeçalho */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
+            Materiais Didáticos
+          </h1>
 
-  <div>
-    <h1
-      className="
-        text-4xl font-bold
-        text-foreground
-      "
-    >
-      Materiais Didáticos
-    </h1>
+          <p className="mt-2 text-muted-foreground">
+            Gerencie conteúdos para adaptação TEA
+          </p>
+        </div>
 
-    <p
-      className="
-        mt-2 text-muted-foreground
-      "
-    >
-      Gerencie conteúdos para adaptação TEA
-    </p>
-  </div>
-
-  <div className="flex items-center gap-3">
-
-    <UploadPdfModal
-      onSuccess={refreshPageData}
-    />
-
-    <CreateMaterialModal
-      onSuccess={refreshPageData}
-    />
-
-  </div>
-
-</div>
-
-   {/* Filtros */}
-<div
-  className="
-    mb-8 rounded-[32px]
-    border p-5
-    shadow-sm
-    bg-card
-border-border
-  "
->
-
-  <div
-   className="
-  grid
-  grid-cols-1
-  md:grid-cols-2
-  xl:grid-cols-[1.5fr_auto_auto_auto_auto]
-  gap-4
-"
-  >
-
-    {/* Busca */}
-    <div
-      className="
-        relative flex-1
-      "
-    >
-
-      <Search
-        className="
-          absolute left-4 top-1/2
-          h-4 w-4
-          -translate-y-1/2
-          text-muted-foreground
-        "
-      />
-
-      <Input
-        placeholder="Buscar material..."
-        value={search}
-        onChange={(e) =>
-          setSearch(
-            e.target.value
-          )
-        }
-    className="
-  h-12
-  rounded-2xl
-  pl-11
-"
-      />
-    </div>
-
-   {/* Tipo */}
-<select
-  value={typeFilter}
-  onChange={(e) =>
-    setTypeFilter(
-      e.target.value
-    )
-  }
- className="
-  h-12 min-w-[170px]
-  rounded-2xl
-  border border-border
-  bg-card px-4
-  text-sm font-medium
-"
->
-  <option value="">
-    Todos tipos
-  </option>
-
-  <option value="pdf">
-    PDF
-  </option>
-
-  <option value="text">
-    Texto
-  </option>
-</select>
-
-{/* Status */}
-<select
-  value={statusFilter}
-  onChange={(e) =>
-    setStatusFilter(
-      e.target.value
-    )
-  }
- className="
-  h-12 min-w-[170px]
-  rounded-2xl
-  border border-border
-  bg-card px-4
-  text-sm font-medium
-"
->
-  <option value="">
-    Todos status
-  </option>
-
-  <option value="adapted">
-    Adaptados
-  </option>
-
-  <option value="notAdapted">
-    Não adaptados
-  </option>
-</select>
-
-{/* Data */}
-<select
-  value={dateFilter}
-  onChange={(e) =>
-    setDateFilter(
-      e.target.value
-    )
-  }
- className="
-  h-12 min-w-[170px]
-  rounded-2xl
-  border border-border
-  bg-card px-4
-  text-sm font-medium
-"
->
-  <option value="">
-    Qualquer data
-  </option>
-
-  <option value="today">
-    Hoje
-  </option>
-
-  <option value="week">
-    Última semana
-  </option>
-
-  <option value="month">
-    Último mês
-  </option>
-</select>
-
-<Button
-  variant="outline"
-  className="
-    h-12 min-w-[120px]
-    rounded-2xl
-  "
-  onClick={() => {
-
-    setSearch("");
-    setTypeFilter("");
-    setStatusFilter("");
-    setDateFilter("");
-
-  }}
->
-  Limpar
-</Button>
-
-</div>
-   
+        <div className="flex flex-wrap items-center gap-3">
+          <UploadPdfModal onSuccess={loadData} />
+          <CreateMaterialModal onSuccess={loadData} />
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="mb-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      {/* Filtros */}
+      <Card className="rounded-3xl p-5 shadow-sm">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
+          <div className="relative">
+            <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
-        {/* Total Materiais */}
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-
-          <div className="flex items-center justify-between">
-
-            <div>
-
-              <p className="text-sm text-muted-foreground">
-                Total Materiais
-              </p>
-
-              <h2 className="mt-2 text-3xl font-bold text-foreground">
-                {dashboard ? (
-                  dashboard?.stats?.totalMaterials
-                ) : (
-                  <Skeleton className="h-8 w-16 rounded-xl" />
-                )}
-              </h2>
-
-            </div>
-
-            <div className="rounded-3xl bg-sky-100 p-4 text-sky-600">
-              <BookOpen size={26} />
-            </div>
-
+            <Input
+              placeholder="Buscar material..."
+              aria-label="Buscar material"
+              value={filters.search}
+              onChange={(e) => updateFilter("search", e.target.value)}
+              className="h-12 rounded-2xl pl-11"
+            />
           </div>
-        </Card>
 
-        {/* PDFs */}
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
+          <NativeSelect
+            aria-label="Filtrar por tipo"
+            value={filters.type}
+            onChange={(e) => updateFilter("type", e.target.value)}
+          >
+            <option value="">Todos tipos</option>
+            <option value="pdf">PDF</option>
+            <option value="text">Texto</option>
+          </NativeSelect>
 
-          <div className="flex items-center justify-between">
+          <NativeSelect
+            aria-label="Filtrar por status"
+            value={filters.status}
+            onChange={(e) => updateFilter("status", e.target.value)}
+          >
+            <option value="">Todos status</option>
+            <option value="adapted">Adaptados</option>
+            <option value="notAdapted">Não adaptados</option>
+          </NativeSelect>
 
-            <div>
+          <NativeSelect
+            aria-label="Filtrar por data"
+            value={filters.date}
+            onChange={(e) => updateFilter("date", e.target.value)}
+          >
+            <option value="">Qualquer data</option>
+            <option value="today">Hoje</option>
+            <option value="week">Última semana</option>
+            <option value="month">Último mês</option>
+          </NativeSelect>
 
-              <p className="text-sm text-muted-foreground">
-                PDFs enviados
-              </p>
+          <Button
+            variant="outline"
+            className="h-12 rounded-2xl px-6"
+            onClick={clearFilters}
+          >
+            Limpar
+          </Button>
+        </div>
+      </Card>
 
-              <h2 className="mt-2 text-3xl font-bold text-foreground">
-                {dashboard ? (
-                  dashboard?.stats?.pdfMaterials
-                ) : (
-                  <Skeleton className="h-8 w-16 rounded-xl" />
-                )}
-              </h2>
+      {/* Estatísticas */}
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total Materiais"
+          value={stats?.totalMaterials}
+          icon={BookOpen}
+          tone="sky"
+        />
 
-            </div>
+        <StatCard
+          title="PDFs enviados"
+          value={stats?.pdfMaterials}
+          icon={FileText}
+          tone="violet"
+        />
 
-            <div className="rounded-3xl bg-violet-100 p-4 text-violet-600">
-              <FileText size={26} />
-            </div>
+        <StatCard
+          title="Materiais adaptados"
+          value={stats?.adaptedMaterials}
+          icon={Sparkles}
+          tone="emerald"
+        />
 
-          </div>
-        </Card>
-
-        {/* Adaptados */}
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-
-          <div className="flex items-center justify-between">
-
-            <div>
-
-              <p className="text-sm text-muted-foreground">
-                Materiais adaptados
-              </p>
-
-              <h2 className="mt-2 text-3xl font-bold text-foreground">
-                {dashboard ? (
-                  dashboard?.stats?.adaptedMaterials
-                ) : (
-                  <Skeleton className="h-8 w-16 rounded-xl" />
-                )}
-              </h2>
-
-            </div>
-
-            <div className="rounded-3xl bg-emerald-100 p-4 text-emerald-600">
-              <Sparkles size={26} />
-            </div>
-
-          </div>
-        </Card>
-
-        {/* Total adaptações */}
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-
-          <div className="flex items-center justify-between">
-
-            <div>
-
-              <p className="text-sm text-muted-foreground">
-                Total adaptações
-              </p>
-
-              <h2 className="mt-2 text-3xl font-bold text-foreground">
-                {dashboard ? (
-                  dashboard?.stats?.totalAdaptations
-                ) : (
-                  <Skeleton className="h-8 w-16 rounded-xl" />
-                )}
-              </h2>
-
-            </div>
-
-            <div className="rounded-3xl bg-amber-100 p-4 text-amber-600">
-              <Sparkles size={26} />
-            </div>
-
-          </div>
-        </Card>
-
+        <StatCard
+          title="Total adaptações"
+          value={stats?.totalAdaptations}
+          icon={Sparkles}
+          tone="amber"
+        />
       </div>
 
       {/* Lista */}
-      <Card className="rounded-[32px] border-none p-6 shadow-sm">
-
-        <div className="mb-6">
-
-          <h2 className="text-2xl font-semibold text-foreground">
-            Materiais
-          </h2>
+      <Card className="rounded-3xl p-6 shadow-sm">
+        <div className="mb-2">
+          <h2 className="text-2xl font-semibold text-foreground">Materiais</h2>
 
           <p className="text-sm text-muted-foreground">
             Conteúdos enviados pelo professor
           </p>
-
         </div>
 
-        <div className="space-y-4">
-
+        <div className="space-y-3">
           {loading ? (
-
-            Array.from({
-              length: 5,
-            }).map((_, index) => (
-
+            Array.from({ length: 5 }).map((_, index) => (
               <div
                 key={index}
-      className="
-  rounded-3xl
-  border border-border
-  bg-card
-  p-5
-"
+                className="rounded-3xl border border-border bg-card p-5"
               >
                 <Skeleton className="mb-3 h-5 w-52 rounded-xl" />
                 <Skeleton className="h-4 w-32 rounded-xl" />
               </div>
             ))
-
           ) : materials.length === 0 ? (
-
-            <p className="text-muted-foreground">
+            <p className="py-6 text-center text-muted-foreground">
               Nenhum material encontrado
             </p>
-
           ) : (
+            materials.map((material) => (
+              <div
+                key={material.id}
+                className="flex items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-primary/5"
+              >
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold text-foreground">
+                    {material.title}
+                  </h3>
 
-            materials.map(
-              (material) => (
-
-                <div
-                  key={material.id}
-                className="
-  flex items-center
-  justify-between
-  rounded-3xl
-  border border-border
-  bg-card
-  p-5
-  transition
-  hover:border-sky-200
-  hover:bg-accent
-"
-                >
-
-                  <div>
-
-                    <h3 className="
-  font-semibold
-  text-foreground
-">
-                      {material.title}
-                    </h3>
-
-                    <p className="text-sm text-muted-foreground">
-                      Criado em{" "}
-                      {new Date(
-                        material.createdAt
-                      ).toLocaleDateString(
-                        "pt-BR"
-                      )}
-                    </p>
-
-                  </div>
-
-       <Button
-  variant="outline"
-  className="rounded-2xl"
-  disabled={
-    openingMaterial === material.id
-  }
-  onClick={() => {
-
-    setOpeningMaterial(
-      material.id
-    );
-
-    navigate(
-      `/materials/${material.id}`
-    );
-  }}
->
-  {
-    openingMaterial === material.id
-      ? (
-        <>
-          <Loader2
-            className="
-              mr-2
-              h-4
-              w-4
-              animate-spin
-            "
-          />
-          Abrindo...
-        </>
-      )
-      : "Ver detalhes"
-  }
-</Button>
-
+                  <p className="text-sm text-muted-foreground">
+                    Criado em{" "}
+                    {new Date(material.createdAt).toLocaleDateString("pt-BR")}
+                  </p>
                 </div>
-              )
-            )
-          )}
 
+                <Button
+                  variant="outline"
+                  className="h-10 shrink-0 rounded-2xl"
+                  disabled={openingMaterial === material.id}
+                  onClick={() => openMaterial(material.id)}
+                >
+                  {openingMaterial === material.id ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Abrindo...
+                    </>
+                  ) : (
+                    "Ver detalhes"
+                  )}
+                </Button>
+              </div>
+            ))
+          )}
         </div>
       </Card>
     </div>

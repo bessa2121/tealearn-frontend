@@ -1,9 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+
+import { HIDE_LOADER_EVENT, SHOW_LOADER_EVENT } from "@/utils/loader-events";
 
 interface LoadingContextData {
   loading: boolean;
@@ -11,63 +8,32 @@ interface LoadingContextData {
   hideLoader: () => void;
 }
 
-const LoadingContext =
-  createContext<LoadingContextData>(
-    {} as LoadingContextData
-  );
+const LoadingContext = createContext<LoadingContextData>(
+  {} as LoadingContextData
+);
 
-export function LoadingProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-
-  const [loading,
-    setLoading] =
-    useState(false);
-
-  function showLoader() {
-    setLoading(true);
-  }
-
-  function hideLoader() {
-    setLoading(false);
-  }
+export function LoadingProvider({ children }: { children: React.ReactNode }) {
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const show = () => setLoading(true);
+    const hide = () => setLoading(false);
 
-    window.addEventListener(
-      "show-loader",
-      showLoader
-    );
-
-    window.addEventListener(
-      "hide-loader",
-      hideLoader
-    );
+    window.addEventListener(SHOW_LOADER_EVENT, show);
+    window.addEventListener(HIDE_LOADER_EVENT, hide);
 
     return () => {
-
-      window.removeEventListener(
-        "show-loader",
-        showLoader
-      );
-
-      window.removeEventListener(
-        "hide-loader",
-        hideLoader
-      );
-
+      window.removeEventListener(SHOW_LOADER_EVENT, show);
+      window.removeEventListener(HIDE_LOADER_EVENT, hide);
     };
-
   }, []);
 
   return (
     <LoadingContext.Provider
       value={{
         loading,
-        showLoader,
-        hideLoader,
+        showLoader: () => setLoading(true),
+        hideLoader: () => setLoading(false),
       }}
     >
       {children}
@@ -75,8 +41,7 @@ export function LoadingProvider({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLoading() {
-  return useContext(
-    LoadingContext
-  );
+  return useContext(LoadingContext);
 }
