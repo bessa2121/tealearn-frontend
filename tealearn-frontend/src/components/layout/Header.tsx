@@ -1,117 +1,63 @@
 import { Bell } from "lucide-react";
+import { useLocation } from "react-router-dom";
 
-import {
-  ThemeToggle,
-} from "@/components/theme/ThemeToggle";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { Button } from "@/components/ui/button";
+
+import { MobileNav } from "./MobileNav";
+
+/** Título exibido no topo de acordo com a rota atual. */
+function getSectionTitle(pathname: string) {
+  if (pathname === "/") return "Dashboard";
+  if (pathname.startsWith("/materials/")) return "Detalhes do material";
+  if (pathname.startsWith("/materials")) return "Materiais";
+  if (pathname.startsWith("/adaptations")) return "IA Adaptativa";
+  if (pathname.startsWith("/profile")) return "Perfil";
+
+  return "TeaLearn";
+}
 
 export function Header() {
+  const { pathname } = useLocation();
+
   return (
-    <header
-      className="
-        flex h-20 items-center justify-between
-        border-b border-slate-200
-        bg-white
-        px-8
+    <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-8">
+      <div className="flex min-w-0 items-center gap-3">
+        <MobileNav />
 
-        dark:border-slate-800
-        dark:bg-slate-950
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold text-foreground">
+            {getSectionTitle(pathname)}
+          </h2>
 
-        transition-colors
-      "
-    >
-      <div>
-        <h2
-          className="
-            text-2xl font-semibold
-            text-slate-800
-            dark:text-slate-100
-          "
-        >
-          Bem-vindo 👋
-        </h2>
-
-        <p
-          className="
-            text-sm
-            text-slate-500
-            dark:text-slate-400
-          "
-        >
-          Gerencie seus materiais adaptativos
-        </p>
+          <p className="hidden truncate text-sm text-muted-foreground sm:block">
+            Gerencie seus materiais adaptativos
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-4">
-
+      <div className="flex items-center gap-3">
         <ThemeToggle />
 
-        <button
-          className="
-            flex h-11 w-11 items-center justify-center
-            rounded-full
-
-            bg-slate-100
-            text-slate-700
-
-            transition
-
-            hover:bg-slate-200
-
-            dark:bg-slate-800
-            dark:text-slate-200
-            dark:hover:bg-slate-700
-          "
+        <Button
+          variant="outline"
+          size="icon"
+          className="size-10 rounded-2xl"
+          aria-label="Notificações"
         >
-          <Bell size={20} />
-        </button>
+          <Bell size={18} />
+        </Button>
 
-        <div
-          className="
-            flex items-center gap-3
-            rounded-2xl
-
-            bg-slate-100
-            px-4 py-2
-
-            dark:bg-slate-800
-          "
-        >
-          <div
-            className="
-              flex h-10 w-10 items-center justify-center
-              rounded-full
-
-              bg-blue-400
-              font-semibold
-              text-white
-            "
-          >
+        <div className="hidden items-center gap-3 rounded-2xl bg-muted px-4 py-2 sm:flex">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
             P
           </div>
 
           <div>
-            <p
-              className="
-                text-sm font-medium
-                text-slate-800
-                dark:text-slate-100
-              "
-            >
-              Professor
-            </p>
-
-            <p
-              className="
-                text-xs
-                text-slate-500
-                dark:text-slate-400
-              "
-            >
-              Educador
-            </p>
+            <p className="text-sm font-medium text-foreground">Professor</p>
+            <p className="text-xs text-muted-foreground">Educador</p>
           </div>
         </div>
-
       </div>
     </header>
   );

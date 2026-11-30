@@ -6,9 +6,7 @@ function App() {
   return (
     <>
       <GlobalLoader />
-
       <AppRoutes />
-
       <Toaster richColors />
     </>
   );

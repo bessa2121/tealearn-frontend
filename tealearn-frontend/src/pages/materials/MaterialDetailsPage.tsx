@@ -1,665 +1,430 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  File,
   FileText,
+  Loader2,
   Sparkles,
   Wand2,
-  File,
-  Loader2
 } from "lucide-react";
+import { toast } from "sonner";
 
-import {
-  useLoading,
-} from "@/contexts/LoadingContext";
-
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  useNavigate,
-  useParams,
-} from "react-router-dom";
-
-import {
-  getMaterialById,
-  adaptMaterial,
-  generatePdf,
-  getAdaptationHistory,  
-} from "@/services/modules/material.service";
-
-import type {
-  MaterialDetails,
-  AdaptationHistory,
-} from "@/types/material";
-
+import { NativeSelect } from "@/components/common/NativeSelect";
+import { StatCard } from "@/components/common/StatCard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  adaptMaterial,
+  generatePdf,
+  getAdaptationHistory,
+  getMaterialById,
+} from "@/services/modules/material.service";
+import type { AdaptationHistory, MaterialDetails } from "@/types/material";
+
+const REVOKE_URL_DELAY_MS = 5000;
 
 export function MaterialDetailsPage() {
   const { id } = useParams();
+  const materialId = Number(id);
 
-const [generatingPdf,
-  setGeneratingPdf] =
-  useState(false);
-  
-  const [previewingPdf,
-  setPreviewingPdf] =
-  useState(false);
+  const navigate = useNavigate();
 
-  const {
-  hideLoader,
-} = useLoading();
+  const [material, setMaterial] = useState<MaterialDetails | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const navigate =
-    useNavigate();
+  const [history, setHistory] = useState<AdaptationHistory[]>([]);
+  const [selectedAdaptationId, setSelectedAdaptationId] = useState<
+    number | null
+  >(null);
 
-  const [material, setMaterial] =
-    useState<MaterialDetails | null>(
-      null
-    );
+  const [supportLevel, setSupportLevel] = useState(1);
+  const [adapting, setAdapting] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [previewingPdf, setPreviewingPdf] = useState(false);
 
-  const [loading, setLoading] =
-    useState(true);
+  const adaptedCardRef = useRef<HTMLDivElement>(null);
 
-  const [supportLevel,
-    setSupportLevel] =
-    useState(1);
-
-  const [adapting,
-    setAdapting] =
-    useState(false);
-
-  const [adaptedText,
-    setAdaptedText] =
-    useState("");
-
-    const [selectedAdaptationId,
-  setSelectedAdaptationId] =
-  useState<number | null>(
-    null
-  );
-
-  const [history,
-    setHistory] =
-    useState<
-      AdaptationHistory[]
-    >([]);
+  // O texto adaptado exibido é o da versão selecionada no histórico.
+  const adaptedText =
+    history.find((item) => item.id === selectedAdaptationId)?.adaptedText ??
+    "";
 
   useEffect(() => {
+    let ignore = false;
+
     async function loadMaterial() {
-  try {
-    if (!id) return;
+      try {
+        const materialResponse = await getMaterialById(materialId);
+        if (ignore) return;
 
-    const materialResponse =
-      await getMaterialById(
-        Number(id)
-      );
+        setMaterial(materialResponse);
 
-    setMaterial(
-      materialResponse
-    );
+        const historyResponse = await getAdaptationHistory(materialId);
+        if (ignore) return;
 
-    const historyResponse =
-  await getAdaptationHistory(
-    Number(id)
-  );
-
-setHistory(historyResponse);
-
-if (historyResponse.length > 0) {
-  const latest =
-    historyResponse[0];
-
-  setAdaptedText(
-    latest.adaptedText
-  );
-
-  setSelectedAdaptationId(
-    latest.id
-  );
-} else {
-  setAdaptedText("");
-}
-
-  } catch (error) {
-    console.error(error);
-  } finally {
-    setLoading(false);
-      hideLoader();
-  }
-}
-
-    loadMaterial();
-  }, [id]);
-
-  async function handleAdapt() {
-  try {
-    if (!id) return;
-
-    setAdapting(true);
-
-    // 1. cria a adaptação
-    await adaptMaterial(
-      Number(id),
-      supportLevel
-    );
-
-    // 2. busca o histórico atualizado
-    const historyResponse =
-      await getAdaptationHistory(
-        Number(id)
-      );
-
-    setHistory(historyResponse);
-
-    const latest =
-      historyResponse[0];
-
-    if (latest) {
-      setSelectedAdaptationId(latest.id);
-
-      setAdaptedText(latest.adaptedText);
-
-      setMaterial(prev =>
-        prev
-          ? {
-              ...prev,
-              adaptationsCount: historyResponse.length,
-              hasAdaptation: true,
-              latestAdaptationPreview: latest.preview,
-            }
-          : prev
-      );
-
-      window.scrollTo({
-        top: document.body.scrollHeight,
-        behavior: "smooth",
-      });
+        setHistory(historyResponse);
+        setSelectedAdaptationId(historyResponse[0]?.id ?? null);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
     }
 
-    toast.success(
-      "Material adaptado com sucesso!"
-    );
-  } catch (error) {
-    console.error(error);
+    loadMaterial();
 
-    toast.error(
-      "Erro ao adaptar material"
-    );
-  } finally {
-    setAdapting(false);
+    return () => {
+      ignore = true;
+    };
+  }, [materialId]);
+
+  async function handleAdapt() {
+    try {
+      setAdapting(true);
+
+      // 1. cria a adaptação
+      await adaptMaterial(materialId, supportLevel);
+
+      // 2. busca o histórico atualizado e seleciona a versão mais recente
+      const historyResponse = await getAdaptationHistory(materialId);
+      const latest = historyResponse[0];
+
+      setHistory(historyResponse);
+
+      if (latest) {
+        setSelectedAdaptationId(latest.id);
+
+        setMaterial((current) =>
+          current
+            ? {
+                ...current,
+                adaptationsCount: historyResponse.length,
+                hasAdaptation: true,
+                latestAdaptationPreview: latest.preview,
+              }
+            : current
+        );
+
+        adaptedCardRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+
+      toast.success("Material adaptado com sucesso!");
+    } catch (error) {
+      console.error(error);
+
+      toast.error("Erro ao adaptar material");
+    } finally {
+      setAdapting(false);
+    }
   }
-}
+
+  /** Gera o PDF da versão selecionada (ou do original, se não houver). */
+  function requestPdf() {
+    return generatePdf(materialId, selectedAdaptationId ?? undefined);
+  }
 
   async function handleGeneratePdf() {
-  try {
-    if (!id) return;
+    try {
+      setGeneratingPdf(true);
 
-    setGeneratingPdf(true);
+      const blob = await requestPdf();
+      const url = window.URL.createObjectURL(blob);
 
-  console.log(
-  "selectedAdaptationId",
-  selectedAdaptationId
-);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${material?.title ?? "material"}.pdf`;
 
-const blob =
-  await generatePdf(
-    Number(id),
-    selectedAdaptationId ?? undefined
-  );
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
 
-    const url =
-      window.URL.createObjectURL(
-        blob
-      );
+      setTimeout(() => window.URL.revokeObjectURL(url), REVOKE_URL_DELAY_MS);
 
-    const link =
-      document.createElement(
-        "a"
-      );
+      toast.success("PDF gerado com sucesso!");
+    } catch (error) {
+      console.error(error);
 
-    link.href = url;
-
-    link.download =
-      `${material?.title}.pdf`;
-
-    document.body.appendChild(
-      link
-    );
-
-    link.click();
-
-    link.remove();
-
-    toast.success(
-      "PDF gerado com sucesso!"
-    );
-  } catch (error) {
-    console.error(error);
-
-    toast.error(
-      "Erro ao gerar PDF"
-    );
-  } finally {
-    setGeneratingPdf(false);
+      toast.error("Erro ao gerar PDF");
+    } finally {
+      setGeneratingPdf(false);
+    }
   }
-}
 
-async function handlePreviewPdf() {
-  try {
-    if (!id) return;
+  async function handlePreviewPdf() {
+    // A janela é aberta antes da requisição (ainda dentro do clique do
+    // usuário) para que o navegador não bloqueie o pop-up.
+    const previewWindow = window.open("", "_blank");
 
-    setPreviewingPdf(
-      true
-    );
+    if (!previewWindow) {
+      toast.error("O navegador bloqueou a abertura do PDF.");
+      return;
+    }
 
- console.log(
-  "selectedAdaptationId",
-  selectedAdaptationId
-);
+    try {
+      setPreviewingPdf(true);
 
-const blob =
-  await generatePdf(
-    Number(id),
-    selectedAdaptationId ?? undefined
-  );
-    const url =
-      window.URL.createObjectURL(
-        blob
-      );
+      const blob = await requestPdf();
+      const url = window.URL.createObjectURL(blob);
 
-    const newWindow =
-window.open();
+      previewWindow.location.href = url;
 
-if (newWindow) {
-    newWindow.location.href = url;
-} else {
-    toast.error(
-        "O navegador bloqueou a abertura do PDF."
-    );
-}
+      setTimeout(() => window.URL.revokeObjectURL(url), REVOKE_URL_DELAY_MS);
 
-    toast.success(
-      "PDF aberto!"
-    );
+      toast.success("PDF aberto!");
+    } catch (error) {
+      console.error(error);
 
-    setTimeout(() => {
-      window.URL.revokeObjectURL(
-        url
-      );
-    }, 5000);
-
-  } catch (error) {
-    console.error(error);
-
-    toast.error(
-      "Erro ao abrir PDF"
-    );
-  } finally {
-    setPreviewingPdf(
-      false
-    );
+      previewWindow.close();
+      toast.error("Erro ao abrir PDF");
+    } finally {
+      setPreviewingPdf(false);
+    }
   }
-}
 
-if (loading) {
-  return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <Skeleton className="mb-6 h-10 w-40 rounded-2xl" />
+  if (loading) {
+    return (
+      <div>
+        <Skeleton className="mb-6 h-10 w-40 rounded-2xl" />
+        <Skeleton className="mb-3 h-12 w-96 max-w-full rounded-2xl" />
+        <Skeleton className="mb-8 h-5 w-52 rounded-2xl" />
 
-      <Skeleton className="mb-3 h-12 w-96 rounded-2xl" />
+        <div className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-32 rounded-3xl" />
+          ))}
+        </div>
 
-      <Skeleton className="mb-8 h-5 w-52 rounded-2xl" />
-
-      <div className="mb-8 grid gap-5 md:grid-cols-4">
-        {Array.from({
-          length: 4,
-        }).map((_, index) => (
-          <Skeleton
-            key={index}
-            className="h-40 rounded-[28px]"
-          />
-        ))}
+        <Skeleton className="h-[500px] rounded-3xl" />
       </div>
+    );
+  }
 
-      <Skeleton className="h-[500px] rounded-[32px]" />
-    </div>
-  );
-}
   if (!material) {
     return (
-      <div className="p-8">
-        Material não encontrado
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-muted-foreground">Material não encontrado</p>
+
+        <Button
+          variant="outline"
+          className="rounded-2xl"
+          onClick={() => navigate("/materials")}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Voltar
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
-        <div>
+    <div className="space-y-8">
+      {/* Cabeçalho */}
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+        <div className="min-w-0">
           <Button
             variant="outline"
-            className="mb-5 rounded-2xl"
-            onClick={() =>
-              navigate("/materials")
-            }
+            className="mb-5 h-10 rounded-2xl"
+            onClick={() => navigate("/materials")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Voltar
           </Button>
 
-          <h1 className="text-4xl font-bold text-slate-800">
+          <h1 className="text-3xl font-bold break-words text-foreground sm:text-4xl">
             {material.title}
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-muted-foreground">
             Criado em{" "}
-            {new Date(
-              material.createdAt
-            ).toLocaleDateString(
-              "pt-BR"
-            )}
+            {new Date(material.createdAt).toLocaleDateString("pt-BR")}
           </p>
 
           {material.fileName && (
-            <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-              <File className="h-4 w-4" />
-              {material.fileName}
+            <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+              <File className="h-4 w-4 shrink-0" />
+              <span className="truncate">{material.fileName}</span>
             </div>
           )}
         </div>
 
-        {/* Botões */}
-        <div className="flex gap-3">
-
-          <select
+        {/* Ações */}
+        <div className="flex flex-wrap items-center gap-3">
+          <NativeSelect
+            aria-label="Nível de suporte TEA"
+            wrapperClassName="w-full sm:w-44"
             value={supportLevel}
-            onChange={(e) =>
-              setSupportLevel(
-                Number(
-                  e.target.value
-                )
-              )
-            }
-            className="
-              rounded-2xl
-              border
-              border-slate-300
-              bg-white
-              px-4 py-2
-              text-slate-700
-            "
+            onChange={(e) => setSupportLevel(Number(e.target.value))}
           >
-            <option value={1}>
-              TEA Nível 1
-            </option>
-
-            <option value={2}>
-              TEA Nível 2
-            </option>
-
-            <option value={3}>
-              TEA Nível 3
-            </option>
-          </select>
+            <option value={1}>TEA Nível 1</option>
+            <option value={2}>TEA Nível 2</option>
+            <option value={3}>TEA Nível 3</option>
+          </NativeSelect>
 
           <Button
-  className="rounded-2xl px-6 py-6"
-  onClick={handleAdapt}
-  disabled={adapting}
->
-  {adapting ? (
-    <>
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-      Adaptando...
-    </>
-  ) : (
-    <>
-      <Wand2 className="mr-2 h-5 w-5" />
-      Adaptar Material
-    </>
-  )}
-</Button>
+            className="h-12 rounded-2xl px-6"
+            onClick={handleAdapt}
+            disabled={adapting}
+          >
+            {adapting ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Adaptando...
+              </>
+            ) : (
+              <>
+                <Wand2 className="mr-2 h-5 w-5" />
+                Adaptar Material
+              </>
+            )}
+          </Button>
 
-<Button
-  variant="secondary"
-  className="rounded-2xl px-6 py-6"
-  onClick={
-    handlePreviewPdf
-  }
-  disabled={
-    previewingPdf
-  }
->
-  {previewingPdf ? (
-    <>
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-      Abrindo...
-    </>
-  ) : (
-    <>
-      Visualizar PDF
-    </>
-  )}
-</Button>
           <Button
-  variant="outline"
-  className="rounded-2xl px-6 py-6"
-  onClick={
-    handleGeneratePdf
-  }
-  disabled={
-    generatingPdf
-  }
->
-  {generatingPdf ? (
-    <>
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-      Gerando...
-    </>
-  ) : (
-    <>PDF</>
-  )}
-</Button>
+            variant="secondary"
+            className="h-12 rounded-2xl px-6"
+            onClick={handlePreviewPdf}
+            disabled={previewingPdf}
+          >
+            {previewingPdf ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Abrindo...
+              </>
+            ) : (
+              "Visualizar PDF"
+            )}
+          </Button>
+
+          <Button
+            variant="outline"
+            className="h-12 rounded-2xl px-6"
+            onClick={handleGeneratePdf}
+            disabled={generatingPdf}
+          >
+            {generatingPdf ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Gerando...
+              </>
+            ) : (
+              "PDF"
+            )}
+          </Button>
         </div>
       </div>
 
-      {/* Cards */}
-      <div className="mb-8 grid gap-5 md:grid-cols-4">
+      {/* Resumo */}
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Texto"
+          value={material.textLength}
+          icon={FileText}
+          tone="sky"
+        />
 
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">
-                Texto
-              </p>
+        <StatCard
+          title="Adaptações"
+          value={material.adaptationsCount}
+          icon={Sparkles}
+          tone="violet"
+        />
 
-              <h2 className="mt-2 text-3xl font-bold text-slate-800">
-                {material.textLength}
-              </h2>
-            </div>
+        <Card className="rounded-3xl border-none p-6 shadow-sm">
+          <p className="text-sm text-muted-foreground">Status</p>
 
-            <div className="rounded-3xl bg-sky-100 p-4 text-sky-600">
-              <FileText />
-            </div>
-          </div>
+          <h2 className="mt-2 text-xl font-bold text-foreground">
+            {material.hasAdaptation ? "Adaptado" : "Sem adaptação"}
+          </h2>
         </Card>
 
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">
-                Adaptações
-              </p>
+        <Card className="rounded-3xl border-none p-6 shadow-sm">
+          <p className="text-sm text-muted-foreground">Última adaptação</p>
 
-              <h2 className="mt-2 text-3xl font-bold text-slate-800">
-                {
-                  material.adaptationsCount
-                }
-              </h2>
-            </div>
-
-            <div className="rounded-3xl bg-violet-100 p-4 text-violet-600">
-              <Sparkles />
-            </div>
-          </div>
-        </Card>
-
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-          <div>
-            <p className="text-sm text-slate-500">
-              Status
-            </p>
-
-            <h2 className="mt-2 text-xl font-bold text-slate-800">
-              {material.hasAdaptation
-                ? "Adaptado"
-                : "Sem adaptação"}
-            </h2>
-          </div>
-        </Card>
-
-        <Card className="rounded-[28px] border-none p-6 shadow-sm">
-          <div>
-            <p className="text-sm text-slate-500">
-              Última adaptação
-            </p>
-
-            <p className="mt-2 line-clamp-3 text-sm text-slate-700">
-              {material
-                .latestAdaptationPreview ??
-                "Nenhuma adaptação ainda"}
-            </p>
-          </div>
+          <p className="mt-2 line-clamp-3 text-sm text-foreground">
+            {material.latestAdaptationPreview ?? "Nenhuma adaptação ainda"}
+          </p>
         </Card>
       </div>
 
-      {/* Conteúdo Original */}
-      <Card className="rounded-[32px] border-none p-8 shadow-sm">
-        <h2 className="mb-5 text-2xl font-semibold text-slate-800">
-          Conteúdo Original
-        </h2>
+      {/* Original x Adaptado, lado a lado em telas grandes */}
+      <div className="grid gap-8 xl:grid-cols-2">
+        <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
+          <h2 className="text-2xl font-semibold text-foreground">
+            Conteúdo Original
+          </h2>
 
-        <div
-          className="
-            max-h-[600px]
-            overflow-y-auto
-            whitespace-pre-wrap
-            rounded-[28px]
-            bg-slate-100
-            p-6
-            text-slate-700
-          "
+          <div className="max-h-[600px] overflow-y-auto rounded-2xl bg-muted p-6 whitespace-pre-wrap text-foreground">
+            {material.originalText}
+          </div>
+        </Card>
+
+        <Card
+          ref={adaptedCardRef}
+          className="scroll-mt-4 rounded-3xl border-none p-6 shadow-sm sm:p-8"
         >
-          {material.originalText}
-        </div>
-      </Card>
+          <h2 className="text-2xl font-semibold text-foreground">
+            Conteúdo Adaptado
+          </h2>
+
+          {adaptedText ? (
+            <div className="max-h-[600px] overflow-y-auto rounded-2xl bg-emerald-50 p-6 whitespace-pre-wrap text-foreground dark:bg-emerald-500/10">
+              {adaptedText}
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-muted p-6 text-muted-foreground">
+              Nenhuma adaptação selecionada. Escolha o nível de suporte e
+              clique em &quot;Adaptar Material&quot;.
+            </p>
+          )}
+        </Card>
+      </div>
 
       {/* Histórico */}
-      <Card className="mt-8 rounded-[32px] border-none p-8 shadow-sm">
-        <h2 className="mb-5 text-2xl font-semibold text-slate-800">
+      <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
+        <h2 className="text-2xl font-semibold text-foreground">
           Histórico de Adaptações
         </h2>
 
         {history.length === 0 ? (
-          <p className="text-slate-500">
-            Nenhuma adaptação ainda
-          </p>
+          <p className="text-muted-foreground">Nenhuma adaptação ainda</p>
         ) : (
           <div className="space-y-4">
-            {history.map(
-              (item) => (
-                <div
+            {history.map((item) => {
+              const selected = selectedAdaptationId === item.id;
+
+              return (
+                <button
                   key={item.id}
-             onClick={() => {
-  setAdaptedText(
-    item.adaptedText
-  );
-
-  setSelectedAdaptationId(
-    item.id
-  );
-}}
-                 className={`
-  cursor-pointer
-  rounded-3xl
-  border
-  p-5
-  transition
-  ${
-    selectedAdaptationId ===
-    item.id
-      ? `
-        border-sky-400
-        bg-sky-50
-        ring-2
-        ring-sky-200
-      `
-      : `
-        border-slate-200
-        bg-slate-50
-        hover:border-sky-200
-        hover:bg-sky-50
-      `
-  }
-`}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setSelectedAdaptationId(item.id)}
+                  className={
+                    selected
+                      ? "block w-full rounded-3xl border border-primary bg-primary/5 p-5 text-left ring-2 ring-primary/20 transition"
+                      : "block w-full rounded-3xl border border-border bg-card p-5 text-left transition hover:border-primary/40 hover:bg-primary/5"
+                  }
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-slate-800">
-                        {
-                          item.promptVersion
-                        }
-                      </h3>
+                  <h3 className="font-semibold text-foreground">
+                    {item.promptVersion}
+                  </h3>
 
-                      <p className="text-sm text-slate-500">
-                        {new Date(
-                          item.createdAt
-                        ).toLocaleString(
-                          "pt-BR"
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 line-clamp-3 text-sm text-slate-700">
-                    {
-                      item.preview
-                    }
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(item.createdAt).toLocaleString("pt-BR")}
                   </p>
-                </div>
-              )
-            )}
+
+                  <p className="mt-3 line-clamp-3 text-sm text-foreground">
+                    {item.preview}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         )}
       </Card>
-
-      {/* Conteúdo Adaptado */}
-      {adaptedText && (
-        <Card className="mt-8 rounded-[32px] border-none p-8 shadow-sm">
-          <h2 className="mb-5 text-2xl font-semibold text-slate-800">
-            Conteúdo Adaptado
-          </h2>
-
-          <div
-            className="
-              whitespace-pre-wrap
-              rounded-[28px]
-              bg-emerald-50
-              p-6
-              text-slate-700
-            "
-          >
-            {adaptedText}
-          </div>
-        </Card>
-      )}
     </div>
   );
 }
