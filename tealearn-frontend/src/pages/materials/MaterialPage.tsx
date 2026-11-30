@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, FileText, Loader2, Search, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  FileText,
+  Loader2,
+  Pencil,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
 import { NativeSelect } from "@/components/common/NativeSelect";
 import { PuzzlePiece } from "@/components/common/PuzzlePiece";
 import { StatCard } from "@/components/common/StatCard";
 import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
+import { EditMaterialDialog } from "@/components/materials/EditMaterialDialog";
 import { UploadPdfModal } from "@/components/materials/UploadPdfModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,8 +27,13 @@ import {
   getDashboardStats,
   type DashboardStats,
 } from "@/services/modules/dashboard.service";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { formatDate } from "@/lib/date";
 import { puzzleColorFor } from "@/lib/puzzle";
-import { getMaterials } from "@/services/modules/material.service";
+import {
+  deleteMaterial,
+  getMaterials,
+} from "@/services/modules/material.service";
 import type { Material } from "@/types/material";
 
 interface Filters {
@@ -44,6 +59,13 @@ export function MaterialPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [openingMaterial, setOpeningMaterial] = useState<number | null>(null);
+  const [editingMaterialId, setEditingMaterialId] = useState<number | null>(
+    null
+  );
+  const [materialToDelete, setMaterialToDelete] = useState<Material | null>(
+    null
+  );
+  const [deleting, setDeleting] = useState(false);
 
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -113,6 +135,27 @@ export function MaterialPage() {
   function openMaterial(materialId: number) {
     setOpeningMaterial(materialId);
     navigate(`/materials/${materialId}`);
+  }
+
+  async function handleDeleteMaterial() {
+    if (!materialToDelete) return;
+
+    try {
+      setDeleting(true);
+
+      await deleteMaterial(materialToDelete.id);
+
+      toast.success("Material excluído");
+      setMaterialToDelete(null);
+
+      await loadData();
+    } catch (error) {
+      console.error(error);
+
+      toast.error(getApiErrorMessage(error, "Erro ao excluir material"));
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -263,10 +306,34 @@ export function MaterialPage() {
                 >
                   {/* Faixa colorida com uma peça de quebra-cabeça */}
                   <div
-                    className="mb-4 flex h-24 items-center justify-center rounded-2xl"
+                    className="relative mb-4 flex h-24 items-center justify-center rounded-2xl"
                     style={{ backgroundColor: `${color}26` }}
                   >
                     <PuzzlePiece color={color} className="h-14 w-14" />
+
+                    <div className="absolute top-2 right-2 flex gap-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="icon-sm"
+                        aria-label={`Editar ${material.title}`}
+                        title="Editar"
+                        onClick={() => setEditingMaterialId(material.id)}
+                      >
+                        <Pencil />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon-sm"
+                        aria-label={`Excluir ${material.title}`}
+                        title="Excluir"
+                        onClick={() => setMaterialToDelete(material)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   </div>
 
                   <h3 className="truncate font-semibold text-foreground">
@@ -275,7 +342,7 @@ export function MaterialPage() {
 
                   <p className="mt-1 mb-4 text-sm text-muted-foreground">
                     Criado em{" "}
-                    {new Date(material.createdAt).toLocaleDateString("pt-BR")}
+                    {formatDate(material.createdAt)}
                   </p>
 
                   <Button
@@ -299,6 +366,22 @@ export function MaterialPage() {
           </div>
         )}
       </Card>
+
+      <EditMaterialDialog
+        materialId={editingMaterialId}
+        onClose={() => setEditingMaterialId(null)}
+        onSaved={() => loadData()}
+      />
+
+      <ConfirmDialog
+        open={materialToDelete !== null}
+        onOpenChange={(open) => !open && setMaterialToDelete(null)}
+        title="Excluir material?"
+        description={`“${materialToDelete?.title ?? ""}” e todas as adaptações dele serão apagados. Esta ação não pode ser desfeita.`}
+        confirmLabel="Excluir material"
+        loading={deleting}
+        onConfirm={handleDeleteMaterial}
+      />
     </div>
   );
 }

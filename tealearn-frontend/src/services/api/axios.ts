@@ -3,6 +3,13 @@ import axios from "axios";
 import { storage } from "@/utils/storage";
 import { HIDE_LOADER_EVENT, SHOW_LOADER_EVENT } from "@/utils/loader-events";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Não mostra o loader de tela cheia (para consultas em segundo plano). */
+    silent?: boolean;
+  }
+}
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
@@ -27,7 +34,7 @@ function finishRequest() {
 }
 
 api.interceptors.request.use((config) => {
-  startRequest();
+  if (!config.silent) startRequest();
 
   const token = storage.getToken();
 
@@ -40,11 +47,11 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => {
-    finishRequest();
+    if (!response.config.silent) finishRequest();
     return response;
   },
   (error) => {
-    finishRequest();
+    if (!error.config?.silent) finishRequest();
     return Promise.reject(error);
   }
 );

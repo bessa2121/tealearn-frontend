@@ -1,11 +1,5 @@
+import { SUPPORT_LEVELS } from "@/lib/support-level";
 import { cn } from "@/lib/utils";
-
-// Rótulos baseados nos níveis de suporte do DSM-5 para o TEA.
-const LEVELS = [
-  { value: 1, title: "Nível 1", description: "Exige apoio" },
-  { value: 2, title: "Nível 2", description: "Exige apoio substancial" },
-  { value: 3, title: "Nível 3", description: "Exige apoio muito substancial" },
-];
 
 interface SupportLevelPickerProps {
   value: number;
@@ -29,7 +23,7 @@ export function SupportLevelPicker({
       </legend>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {LEVELS.map((level) => (
+        {SUPPORT_LEVELS.map((level) => (
           <label
             key={level.value}
             className={cn(
