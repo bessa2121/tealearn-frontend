@@ -1,105 +1,199 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
-@layer base {
 
-  :root {
-    --background: 248 250 252;
-    --foreground: 15 23 42;
+/* ==========================================================================
+   Design tokens do TeaLearn
+   --------------------------------------------------------------------------
+   Todas as cores da aplicação vêm daqui. Os componentes usam classes
+   semânticas (bg-card, text-muted-foreground, border-border...) em vez de
+   cores fixas (slate-*, sky-*), assim o tema claro/escuro funciona em tudo.
+   ========================================================================== */
 
-    --card: 255 255 255;
-    --card-foreground: 15 23 42;
-
-    --border: 226 232 240;
-  }
-
-  .dark {
-    --background: 2 6 23;
-    --foreground: 248 250 252;
-
-    --card: 15 23 42;
-    --card-foreground: 248 250 252;
-
-    --border: 51 65 85;
-  }
-
-  body {
-    background: rgb(var(--background));
-    color: rgb(var(--foreground));
-  }
-}
 :root {
+  --radius: 0.75rem;
+
   /* Base */
   --background: #f7f9fc;
   --foreground: #1e293b;
 
-  /* Cards */
+  /* Superfícies */
   --card: #ffffff;
   --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
 
-  /* Primary (TeaLearn) */
-  --primary: #7ea6e0;
-  --primary-hover: #6d96d1;
+  /* Primária (azul TeaLearn). Escurecida em relação à versão anterior
+     (#7ea6e0) para que o texto branco tenha contraste mínimo de 4.5:1 (WCAG AA). */
+  --primary: #3f6fb5;
   --primary-foreground: #ffffff;
 
-  /* Secondary */
+  /* Secundária (verde suave) */
   --secondary: #c8e6d1;
   --secondary-foreground: #35524a;
 
-  /* Accent */
+  /* Destaque (lavanda suave) */
   --accent: #e8def8;
   --accent-foreground: #5b4b73;
 
-  /* UI */
-  --border: #dbe4ef;
+  /* Interface */
   --muted: #eef3f8;
   --muted-foreground: #64748b;
-
-  /* Status */
-  --success: #9ed8b5;
-  --warning: #f5d48c;
-  --danger: #e8b4b8;
-
-  --radius: 18px;
+  --border: #dbe4ef;
+  --input: #dbe4ef;
+  --ring: #3f6fb5;
+  --destructive: #dc2626;
 }
 
-* {
-  box-sizing: border-box;
+.dark {
+  --background: #020617;
+  --foreground: #f8fafc;
+
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+
+  --primary: #7ea6e0;
+  --primary-foreground: #0f172a;
+
+  --secondary: #1f3a30;
+  --secondary-foreground: #c8e6d1;
+
+  --accent: #2d2640;
+  --accent-foreground: #e8def8;
+
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #334155;
+  --input: #334155;
+  --ring: #7ea6e0;
+  --destructive: #f87171;
 }
 
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100vh;
+/* Mapeia os tokens acima para as classes utilitárias do Tailwind v4
+   (bg-background, text-primary, border-border, rounded-lg, etc.). */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
 
-  font-family:
-    Inter,
-    system-ui,
-    sans-serif;
+/* Animações suaves (sem piscar, sem movimentos bruscos). Respeitam
+   prefers-reduced-motion e o botão "Reduzir movimento" do cabeçalho. */
+@theme {
+  --animate-fade-up: fade-up 0.5s ease-out both;
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-breathe: breathe 4s ease-in-out infinite;
 
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(var(--r, 0deg));
+    }
+    50% {
+      transform: translateY(-10px) rotate(var(--r, 0deg));
+    }
+  }
+
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+  }
 }
 
-button {
-  cursor: pointer;
-}
+@layer base {
+  * {
+    @apply border-border;
+  }
 
-::-webkit-scrollbar {
-  width: 8px;
-}
+  html,
+  body,
+  #root {
+    min-height: 100vh;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #cfd9e6;
-  border-radius: 999px;
-}
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  html.reduce-motion *,
+  html.reduce-motion ::before,
+  html.reduce-motion ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

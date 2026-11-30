@@ -1,6 +1,7 @@
 import { api } from "@/services/api/axios";
 
 import type {
+  AdaptationHistory,
   MaterialDetails,
   MaterialsResponse,
 } from "@/types/material";
@@ -27,132 +28,62 @@ export async function getMaterials({
   status,
   date,
 }: GetMaterialsParams) {
-
-  const response =
-    await api.get<MaterialsResponse>(
-      "/materials",
-      {
-        params: {
-          page,
-          size,
-          search,
-          type,
-          status,
-          date,
-        },
-      }
-    );
-
-  return response.data;
-}
-
-export async function createMaterial(
-  data: CreateMaterialRequest
-) {
-
-  const response =
-    await api.post(
-      "/materials/text",
-      data
-    );
-
-  return response.data;
-}
-
-export async function uploadMaterialPdf(
-  file: File
-) {
-
-  const formData =
-    new FormData();
-
-  formData.append(
-    "file",
-    file
-  );
-
-  const response =
-    await api.post(
-      "/materials/upload",
-      formData,
-      {
-        headers: {
-          "Content-Type":
-            "multipart/form-data",
-        },
-      }
-    );
-
-  return response.data;
-}
-
-export async function getMaterialById(
-  materialId: number
-) {
-
-  const response =
-    await api.get<MaterialDetails>(
-      `/materials/${materialId}`
-    );
-
-  return response.data;
-}
-
-export async function adaptMaterial(
-  materialId: number,
-  supportLevel: number
-) {
-
-  const response =
-    await api.post(
-      `/materials/${materialId}/adapt`,
-      null,
-      {
-        params: {
-          supportLevel,
-        },
-      }
-    );
-
-  return response.data;
-}
-
-export async function generatePdf(
-  materialId: number,
-  adaptationId?: number
-) {
-
-  console.log("SERVICE TS");
-  console.log({
-    materialId,
-    adaptationId,
+  const response = await api.get<MaterialsResponse>("/materials", {
+    params: { page, size, search, type, status, date },
   });
 
-  const response = await api.post(
-    `/materials/${materialId}/pdf`,
-    null,
-    {
-      params: {
-        adaptationId,
-      },
-      responseType: "blob",
-      headers: {
-        Accept: "application/pdf",
-      },
-    }
-  );
+  return response.data;
+}
+
+export async function createMaterial(data: CreateMaterialRequest) {
+  const response = await api.post("/materials/text", data);
 
   return response.data;
 }
 
-export async function getAdaptationHistory(
-  materialId: number
-) {
+export async function uploadMaterialPdf(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
 
-  const response =
-    await api.get(
-      `/materials/${materialId}/adaptations`
-    );
+  const response = await api.post("/materials/upload", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+
+  return response.data;
+}
+
+export async function getMaterialById(materialId: number) {
+  const response = await api.get<MaterialDetails>(`/materials/${materialId}`);
+
+  return response.data;
+}
+
+export async function adaptMaterial(materialId: number, supportLevel: number) {
+  const response = await api.post(`/materials/${materialId}/adapt`, null, {
+    params: { supportLevel },
+  });
+
+  return response.data;
+}
+
+export async function generatePdf(materialId: number, adaptationId?: number) {
+  const response = await api.post(`/materials/${materialId}/pdf`, null, {
+    params: { adaptationId },
+    responseType: "blob",
+    headers: {
+      Accept: "application/pdf",
+    },
+  });
+
+  return response.data as Blob;
+}
+
+export async function getAdaptationHistory(materialId: number) {
+  const response = await api.get<AdaptationHistory[]>(
+    `/materials/${materialId}/adaptations`
+  );
 
   return response.data;
 }

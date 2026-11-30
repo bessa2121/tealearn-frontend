@@ -1,52 +1,50 @@
 import axios from "axios";
+
 import { storage } from "@/utils/storage";
+import { HIDE_LOADER_EVENT, SHOW_LOADER_EVENT } from "@/utils/loader-events";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
-api.interceptors.request.use(
-  (config) => {
-    window.dispatchEvent(
-      new Event("show-loader")
-    );
+/**
+ * Conta as requisições em andamento: o loader global só é escondido quando
+ * a última delas termina (evita que ele suma enquanto outra ainda carrega).
+ */
+let pendingRequests = 0;
 
-    const token =
-      storage.getToken();
-        
-      console.log(token);
+function startRequest() {
+  pendingRequests += 1;
+  window.dispatchEvent(new Event(SHOW_LOADER_EVENT));
+}
 
-    if (token) {
-      config.headers.Authorization =
-        `Bearer ${token}`;
-    }
+function finishRequest() {
+  pendingRequests = Math.max(0, pendingRequests - 1);
 
-    return config;
-  },
-
-  (error) => {
-    window.dispatchEvent(
-      new Event("hide-loader")
-    );
-
-    return Promise.reject(error);
+  if (pendingRequests === 0) {
+    window.dispatchEvent(new Event(HIDE_LOADER_EVENT));
   }
-);
+}
+
+api.interceptors.request.use((config) => {
+  startRequest();
+
+  const token = storage.getToken();
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
+});
 
 api.interceptors.response.use(
   (response) => {
-    window.dispatchEvent(
-      new Event("hide-loader")
-    );
-
+    finishRequest();
     return response;
   },
-
   (error) => {
-    window.dispatchEvent(
-      new Event("hide-loader")
-    );
-
+    finishRequest();
     return Promise.reject(error);
   }
 );
