@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { NativeSelect } from "@/components/common/NativeSelect";
 import { StatCard } from "@/components/common/StatCard";
+import { SupportLevelPicker } from "@/components/materials/SupportLevelPicker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -224,7 +224,7 @@ export function MaterialDetailsPage() {
   return (
     <div className="space-y-8">
       {/* Cabeçalho */}
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-6">
         <div className="min-w-0">
           <Button
             variant="outline"
@@ -251,20 +251,26 @@ export function MaterialDetailsPage() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Ações */}
+      {/* Adaptação */}
+      <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Adaptar este material
+        </h2>
+
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Escolha o nível de apoio do aluno e a IA prepara uma versão adaptada.
+          Você pode adaptar quantas vezes quiser.
+        </p>
+
+        <SupportLevelPicker
+          value={supportLevel}
+          onChange={setSupportLevel}
+          disabled={adapting}
+        />
+
         <div className="flex flex-wrap items-center gap-3">
-          <NativeSelect
-            aria-label="Nível de suporte TEA"
-            wrapperClassName="w-full sm:w-44"
-            value={supportLevel}
-            onChange={(e) => setSupportLevel(Number(e.target.value))}
-          >
-            <option value={1}>TEA Nível 1</option>
-            <option value={2}>TEA Nível 2</option>
-            <option value={3}>TEA Nível 3</option>
-          </NativeSelect>
-
           <Button
             className="h-12 rounded-2xl px-6"
             onClick={handleAdapt}
@@ -315,7 +321,7 @@ export function MaterialDetailsPage() {
             )}
           </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Resumo */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -370,7 +376,22 @@ export function MaterialDetailsPage() {
             Conteúdo Adaptado
           </h2>
 
-          {adaptedText ? (
+          {adapting ? (
+            <div
+              role="status"
+              className="flex flex-col items-center gap-3 rounded-2xl bg-muted p-10 text-center"
+            >
+              <Sparkles className="h-10 w-10 animate-breathe text-primary" />
+
+              <p className="font-medium text-foreground">
+                Adaptando o material com cuidado...
+              </p>
+
+              <p className="text-sm text-muted-foreground">
+                Isso pode levar alguns instantes. Você não precisa fazer nada.
+              </p>
+            </div>
+          ) : adaptedText ? (
             <div className="max-h-[600px] overflow-y-auto rounded-2xl bg-emerald-50 p-6 whitespace-pre-wrap text-foreground dark:bg-emerald-500/10">
               {adaptedText}
             </div>

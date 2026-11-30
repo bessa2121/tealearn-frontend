@@ -39,3 +39,33 @@ Escopo: apenas `tealearn-frontend/`. Não foram alterados: `front_noReact/`, `Pr
 ## Não verificado / sugestões
 - Não foi possível rodar `npm install`, `npm run build` nem `npm run lint` no ambiente de trabalho (sem rede). Fiz verificação de sintaxe e de imports em todos os 55 arquivos, mas **rode `npm run build` e `npm run lint` e teste as telas antes de entregar**.
 - Sugestões não aplicadas (mudariam comportamento): redirecionar para o login ao receber 401; importar `tw-animate-css` e `shadcn/tailwind.css` em `index.css` (animações dos diálogos); remover dependências não usadas do `package.json`; `?generate=true` em "Gerar Adaptação IA" não é lido por nenhuma página (mantido).
+
+---
+
+# Rodada 2 — identidade TEA, animações e interatividade
+
+## Identidade visual (TEA)
+- **Moldes de quebra-cabeça** reutilizáveis (`lib/puzzle.ts`, `PuzzlePiece`, `PuzzleDecor`): peças coloridas flutuando suavemente no topo do Dashboard e no painel de boas-vindas do Login; faixas coloridas nos cards de materiais; página 404 e estados vazios com a peça.
+- Cores das peças são as mesmas do logo "Learn" (espectro).
+
+## Acolhimento ao professor
+- Saudação por horário ("Bom dia/Boa tarde/Boa noite, <nome>") e textos mais acolhedores.
+- **Passo a passo** no Dashboard (Envie → Adapte → Leve para a sala): o próximo passo fica destacado e os concluídos ganham ✓ (calculado com os dados que a API já retorna).
+- Login em duas colunas (painel de boas-vindas + formulário).
+- Mensagem calma enquanto a IA adapta ("Adaptando o material com cuidado...").
+- Rodapé "feito com calma" (igual ao protótipo `Tela-1`).
+
+## Interatividade
+- **Seletor de nível de suporte TEA em cartões** (substitui o `<select>` na página de detalhes). Usa `<input type="radio">`, então funciona com teclado e leitor de tela. Rótulos baseados no DSM-5 (apoio / apoio substancial / apoio muito substancial).
+- Materiais em **grade de cards** (como no protótipo), com elevação ao passar o mouse.
+- Transição suave (fade) entre páginas e entrada escalonada dos cards.
+
+## Animações com cuidado sensorial
+- Só movimentos lentos e suaves (fade, flutuar, "respirar"); nada pisca nem é brusco.
+- Respeita `prefers-reduced-motion` do sistema **e** há um botão "Reduzir movimento" no cabeçalho (preferência salva no navegador).
+
+## Arquivos novos
+`lib/puzzle.ts`, `components/common/{PuzzlePiece,PuzzleDecor,EmptyState}.tsx`, `components/dashboard/GettingStarted.tsx`, `components/materials/SupportLevelPicker.tsx`, `components/theme/MotionToggle.tsx`.
+
+## Atenção
+- Mesma limitação: não foi possível rodar build/lint aqui. Rode `npm run build && npm run lint` e teste todas as telas (claro/escuro, celular, "Reduzir movimento").

@@ -10,7 +10,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/common/EmptyState";
+import { PuzzleDecor } from "@/components/common/PuzzleDecor";
 import { StatCard } from "@/components/common/StatCard";
+import {
+  GettingStarted,
+  type GuideStep,
+} from "@/components/dashboard/GettingStarted";
 import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
 import { UploadPdfModal } from "@/components/materials/UploadPdfModal";
 import { Button } from "@/components/ui/button";
@@ -20,6 +26,15 @@ import {
   getDashboardStats,
   type DashboardResponse,
 } from "@/services/modules/dashboard.service";
+
+function getGreeting() {
+  const hour = new Date().getHours();
+
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+
+  return "Boa noite";
+}
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -46,6 +61,32 @@ export function DashboardPage() {
   const stats = dashboard?.stats;
   const recentMaterials = dashboard?.recentMaterials ?? [];
   const userName = dashboard?.user?.name;
+
+  const guideSteps: GuideStep[] = [
+    {
+      title: "Envie um material",
+      description: "Cole um texto ou envie um PDF para começar.",
+      done: (stats?.totalMaterials ?? 0) > 0,
+      onClick: () => navigate("/materials"),
+    },
+    {
+      title: "Adapte para o aluno",
+      description: "Escolha o nível de apoio e deixe a IA adaptar.",
+      done: (stats?.adaptedMaterials ?? 0) > 0,
+      onClick: () =>
+        navigate(
+          recentMaterials[0]
+            ? `/materials/${recentMaterials[0].id}`
+            : "/materials"
+        ),
+    },
+    {
+      title: "Leve para a sala de aula",
+      description: "Gere o PDF e use o material com a turma.",
+      done: false,
+      onClick: () => navigate("/materials"),
+    },
+  ];
 
   // `undefined` faz o StatCard exibir o skeleton enquanto carrega.
   const statCards = [
@@ -78,14 +119,18 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <section className="overflow-hidden rounded-3xl bg-linear-to-r from-primary/15 via-accent/40 to-accent p-6 sm:p-8">
-        <div className="max-w-2xl">
+      <section className="relative animate-fade-up overflow-hidden rounded-3xl bg-linear-to-r from-primary/15 via-accent/40 to-accent p-6 sm:p-8">
+        <PuzzleDecor />
+
+        <div className="relative z-10 max-w-2xl">
           <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
-            Bem-vindo{userName ? `, ${userName}` : ""} 👋
+            {getGreeting()}
+            {userName ? `, ${userName}` : ""} 👋
           </h1>
 
           <p className="mt-3 text-lg text-muted-foreground">
-            Plataforma de aprendizagem adaptativa para estudantes com TEA.
+            Aqui você prepara materiais acessíveis para estudantes com TEA, no
+            seu ritmo e com o apoio que cada aluno precisa.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -95,17 +140,29 @@ export function DashboardPage() {
         </div>
       </section>
 
+      {/* Passo a passo */}
+      {!loading && (
+        <div className="animate-fade-up" style={{ animationDelay: "80ms" }}>
+          <GettingStarted steps={guideSteps} />
+        </div>
+      )}
+
       {/* Estatísticas */}
       <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((card) => (
-          <StatCard
+        {statCards.map((card, index) => (
+          <div
             key={card.title}
-            title={card.title}
-            value={card.value}
-            icon={card.icon}
-            tone={card.tone}
-            interactive
-          />
+            className="animate-fade-up [&>*]:h-full"
+            style={{ animationDelay: `${160 + index * 70}ms` }}
+          >
+            <StatCard
+              title={card.title}
+              value={card.value}
+              icon={card.icon}
+              tone={card.tone}
+              interactive
+            />
+          </div>
         ))}
       </section>
 
@@ -138,9 +195,10 @@ export function DashboardPage() {
                 <Skeleton key={index} className="h-[76px] rounded-3xl" />
               ))
             ) : recentMaterials.length === 0 ? (
-              <p className="py-6 text-center text-muted-foreground">
-                Nenhum material cadastrado ainda
-              </p>
+              <EmptyState
+                title="Nenhum material por aqui ainda"
+                description="Quando você enviar o primeiro material, ele aparece aqui."
+              />
             ) : (
               recentMaterials.map((material) => (
                 <Link

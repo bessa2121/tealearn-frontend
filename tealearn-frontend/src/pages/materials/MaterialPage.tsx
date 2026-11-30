@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { BookOpen, FileText, Loader2, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/common/EmptyState";
 import { NativeSelect } from "@/components/common/NativeSelect";
+import { PuzzlePiece } from "@/components/common/PuzzlePiece";
 import { StatCard } from "@/components/common/StatCard";
 import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
 import { UploadPdfModal } from "@/components/materials/UploadPdfModal";
@@ -15,6 +17,7 @@ import {
   getDashboardStats,
   type DashboardStats,
 } from "@/services/modules/dashboard.service";
+import { puzzleColorFor } from "@/lib/puzzle";
 import { getMaterials } from "@/services/modules/material.service";
 import type { Material } from "@/types/material";
 
@@ -229,57 +232,72 @@ export function MaterialPage() {
           </p>
         </div>
 
-        <div className="space-y-3">
-          {loading ? (
-            Array.from({ length: 5 }).map((_, index) => (
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="rounded-3xl border border-border bg-card p-5"
+                className="rounded-3xl border border-border bg-card p-4"
               >
-                <Skeleton className="mb-3 h-5 w-52 rounded-xl" />
-                <Skeleton className="h-4 w-32 rounded-xl" />
+                <Skeleton className="mb-4 h-24 rounded-2xl" />
+                <Skeleton className="mb-3 h-5 w-40 rounded-xl" />
+                <Skeleton className="h-4 w-28 rounded-xl" />
               </div>
-            ))
-          ) : materials.length === 0 ? (
-            <p className="py-6 text-center text-muted-foreground">
-              Nenhum material encontrado
-            </p>
-          ) : (
-            materials.map((material) => (
-              <div
-                key={material.id}
-                className="flex items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 transition hover:border-primary/40 hover:bg-primary/5"
-              >
-                <div className="min-w-0">
+            ))}
+          </div>
+        ) : materials.length === 0 ? (
+          <EmptyState
+            title="Nenhum material encontrado"
+            description="Tente limpar os filtros ou envie um novo material para começar."
+          />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {materials.map((material, index) => {
+              const color = puzzleColorFor(material.id);
+
+              return (
+                <div
+                  key={material.id}
+                  className="flex animate-fade-up flex-col rounded-3xl border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md"
+                  style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
+                >
+                  {/* Faixa colorida com uma peça de quebra-cabeça */}
+                  <div
+                    className="mb-4 flex h-24 items-center justify-center rounded-2xl"
+                    style={{ backgroundColor: `${color}26` }}
+                  >
+                    <PuzzlePiece color={color} className="h-14 w-14" />
+                  </div>
+
                   <h3 className="truncate font-semibold text-foreground">
                     {material.title}
                   </h3>
 
-                  <p className="text-sm text-muted-foreground">
+                  <p className="mt-1 mb-4 text-sm text-muted-foreground">
                     Criado em{" "}
                     {new Date(material.createdAt).toLocaleDateString("pt-BR")}
                   </p>
-                </div>
 
-                <Button
-                  variant="outline"
-                  className="h-10 shrink-0 rounded-2xl"
-                  disabled={openingMaterial === material.id}
-                  onClick={() => openMaterial(material.id)}
-                >
-                  {openingMaterial === material.id ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Abrindo...
-                    </>
-                  ) : (
-                    "Ver detalhes"
-                  )}
-                </Button>
-              </div>
-            ))
-          )}
-        </div>
+                  <Button
+                    variant="outline"
+                    className="mt-auto h-10 rounded-2xl"
+                    disabled={openingMaterial === material.id}
+                    onClick={() => openMaterial(material.id)}
+                  >
+                    {openingMaterial === material.id ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Abrindo...
+                      </>
+                    ) : (
+                      "Ver detalhes"
+                    )}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Card>
     </div>
   );
