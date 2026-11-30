@@ -1,6 +1,7 @@
 import { Bell } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
+import { MotionToggle } from "@/components/theme/MotionToggle";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
@@ -37,6 +38,8 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-3">
+        <MotionToggle />
+
         <ThemeToggle />
 
         <Button
