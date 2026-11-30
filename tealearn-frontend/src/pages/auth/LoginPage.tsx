@@ -73,7 +73,7 @@ export function LoginPage() {
         </div>
 
         <p className="relative z-10 text-sm text-muted-foreground">
-          TeaLearn — feito com calma
+          TeaLearn
         </p>
       </aside>
 

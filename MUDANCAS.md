@@ -53,7 +53,6 @@ Escopo: apenas `tealearn-frontend/`. Não foram alterados: `front_noReact/`, `Pr
 - **Passo a passo** no Dashboard (Envie → Adapte → Leve para a sala): o próximo passo fica destacado e os concluídos ganham ✓ (calculado com os dados que a API já retorna).
 - Login em duas colunas (painel de boas-vindas + formulário).
 - Mensagem calma enquanto a IA adapta ("Adaptando o material com cuidado...").
-- Rodapé "feito com calma" (igual ao protótipo `Tela-1`).
 
 ## Interatividade
 - **Seletor de nível de suporte TEA em cartões** (substitui o `<select>` na página de detalhes). Usa `<input type="radio">`, então funciona com teclado e leitor de tela. Rótulos baseados no DSM-5 (apoio / apoio substancial / apoio muito substancial).

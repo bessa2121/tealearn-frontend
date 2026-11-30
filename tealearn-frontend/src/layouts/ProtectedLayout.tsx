@@ -26,7 +26,7 @@ export function ProtectedLayout() {
             </div>
 
             <footer className="mt-12 pb-2 text-center text-xs text-muted-foreground">
-              © TeaLearn — feito com calma
+              © TeaLearn 
             </footer>
           </div>
         </div>
