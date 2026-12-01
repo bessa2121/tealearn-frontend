@@ -586,6 +586,103 @@ export function MaterialDetailsPage() {
         </Card>
       </div>
 
+      {/* Histórico */}
+      <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Histórico de Adaptações
+        </h2>
+
+        {history.length === 0 ? (
+          <p className="text-muted-foreground">Nenhuma adaptação ainda</p>
+        ) : (
+          <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
+            {history.map((item) => {
+              const selected = selectedAdaptationId === item.id;
+
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-start gap-2 rounded-3xl border p-3 transition sm:p-4",
+                    selected
+                      ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                      : "border-border bg-card hover:border-primary/40 hover:bg-primary/5"
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSelectedAdaptationId(item.id);
+
+                      adaptedCardRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    }}
+                    className="min-w-0 flex-1 rounded-2xl p-2 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <h3 className="font-semibold break-words text-foreground">
+                      {adaptationTitle(item)}
+                    </h3>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <SupportLevelBadge level={item.supportLevel} />
+
+                      {item.status === "PROCESSING" && (
+                        <Badge variant="secondary">
+                          <Loader2 className="animate-spin" />
+                          Gerando
+                        </Badge>
+                      )}
+
+                      {item.status === "FAILED" && (
+                        <Badge variant="destructive">Falhou</Badge>
+                      )}
+
+                      <span className="text-sm text-muted-foreground">
+                        {formatDateTime(item.createdAt)}
+                      </span>
+                    </div>
+
+                    {item.status === "COMPLETED" && (
+                      <p className="mt-3 line-clamp-3 text-sm text-foreground">
+                        {item.preview}
+                      </p>
+                    )}
+                  </button>
+
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Renomear ${adaptationTitle(item)}`}
+                      title="Renomear"
+                      onClick={() => setRenamingAdaptation(item)}
+                    >
+                      <Pencil />
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-destructive hover:text-destructive"
+                      aria-label={`Excluir ${adaptationTitle(item)}`}
+                      title="Excluir"
+                      onClick={() => setAdaptationToDelete(item)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
       {/* Original x Adaptado, lado a lado em telas grandes */}
       <div className="grid gap-8 xl:grid-cols-2">
         <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
@@ -679,96 +776,6 @@ export function MaterialDetailsPage() {
           )}
         </Card>
       </div>
-
-      {/* Histórico */}
-      <Card className="rounded-3xl border-none p-6 shadow-sm sm:p-8">
-        <h2 className="text-2xl font-semibold text-foreground">
-          Histórico de Adaptações
-        </h2>
-
-        {history.length === 0 ? (
-          <p className="text-muted-foreground">Nenhuma adaptação ainda</p>
-        ) : (
-          <div className="space-y-4">
-            {history.map((item) => {
-              const selected = selectedAdaptationId === item.id;
-
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "flex items-start gap-2 rounded-3xl border p-3 transition sm:p-4",
-                    selected
-                      ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                      : "border-border bg-card hover:border-primary/40 hover:bg-primary/5"
-                  )}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setSelectedAdaptationId(item.id)}
-                    className="min-w-0 flex-1 rounded-2xl p-2 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <h3 className="font-semibold break-words text-foreground">
-                      {adaptationTitle(item)}
-                    </h3>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <SupportLevelBadge level={item.supportLevel} />
-
-                      {item.status === "PROCESSING" && (
-                        <Badge variant="secondary">
-                          <Loader2 className="animate-spin" />
-                          Gerando
-                        </Badge>
-                      )}
-
-                      {item.status === "FAILED" && (
-                        <Badge variant="destructive">Falhou</Badge>
-                      )}
-
-                      <span className="text-sm text-muted-foreground">
-                        {formatDateTime(item.createdAt)}
-                      </span>
-                    </div>
-
-                    {item.status === "COMPLETED" && (
-                      <p className="mt-3 line-clamp-3 text-sm text-foreground">
-                        {item.preview}
-                      </p>
-                    )}
-                  </button>
-
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Renomear ${adaptationTitle(item)}`}
-                      title="Renomear"
-                      onClick={() => setRenamingAdaptation(item)}
-                    >
-                      <Pencil />
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-destructive hover:text-destructive"
-                      aria-label={`Excluir ${adaptationTitle(item)}`}
-                      title="Excluir"
-                      onClick={() => setAdaptationToDelete(item)}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
 
       <EditMaterialDialog
         materialId={editingMaterial ? materialId : null}
